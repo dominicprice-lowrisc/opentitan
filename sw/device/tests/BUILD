@@ -2246,6 +2246,7 @@ opentitan_test(
         {
             "//hw/top_earlgrey:fpga_cw340_sival": None,
             "//hw/top_earlgrey:fpga_cw340_sival_rom_ext": None,
+            "//hw/top_earlgrey:sim_verilator": None,
         },
     ),
     fpga = fpga_params(
@@ -2258,6 +2259,12 @@ opentitan_test(
         test_cmd = """
             --bootstrap={firmware}
         """,
+        test_harness = "//sw/host/tests/chip/gpio:gpio_pinmux",
+    ),
+    verilator = verilator_params(
+        # No --bootstrap: firmware is preloaded via --verilator-nvm in the env args,
+        # and the verilator transport has no SPI anyway.
+        test_cmd = "--timeout=4200sec",  # Passing a command is a bodge because it doesn't work otherwise.
         test_harness = "//sw/host/tests/chip/gpio:gpio_pinmux",
     ),
     deps = [
