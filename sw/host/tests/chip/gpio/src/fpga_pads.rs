@@ -12,6 +12,7 @@ pub struct Pad {
     pub valid_cw310: bool,
     pub valid_cw340: bool,
     pub valid_silicon: bool,
+    pub valid_verilator: bool,
 }
 
 /// All MIO pads in MIO order, `MIO_PADS[i]` is MIO pad i.
@@ -20,6 +21,11 @@ pub struct Pad {
 /// - Valid on CW310: IOR6/7, IOR10-13
 /// - Valid on CW340: IOA2/3, IOB6/8, IOC10-12, IOR0-2, IOR7, IOR10-13
 /// - Valid on Silicon: IOA6, IOB6, IOC9-12, IOR5-7, IOR10-13
+/// - Valid on Verilator: IOB6-12, IOR5-7, IOR10-13
+///
+/// The verilator set is the one the GPIO DPI model exposes, and must match the `gpios` list in
+/// `sw/host/ot_transports/verilator/config/opentitan_verilator.json5`; a pad missing from there
+/// has no alias, so `TransportWrapper::gpio_pin` cannot resolve it to a pin number.
 ///
 /// See the `top_earlgrey/data/pins_{cw310_hyperdebug,cw341}.xdc` files. Not used on the CW340:
 /// - IOA0, IOA1, IOA4-6: JTAG
@@ -37,67 +43,67 @@ pub struct Pad {
 /// - IOR8-9: sysrst_ctrl ec_rst_l and flash_wp_l
 #[rustfmt::skip]
 pub const MIO_PADS: &[Pad] = &[
-    Pad { name: "SPI_HOST_D0",   valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 0
-    Pad { name: "SPI_HOST_D1",   valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 1
-    Pad { name: "SPI_HOST_D2",   valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 2
-    Pad { name: "SPI_HOST_D3",   valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 3
-    Pad { name: "SPI_HOST_CLK",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 4
-    Pad { name: "SPI_HOST_CS_L", valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 5
-    Pad { name: "SPI_DEV_D0",    valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 6
-    Pad { name: "SPI_DEV_D1",    valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 7
-    Pad { name: "SPI_DEV_D2",    valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 8
-    Pad { name: "SPI_DEV_D3",    valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 9
-    Pad { name: "SPI_DEV_CLK",   valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 10
-    Pad { name: "SPI_DEV_CS_L",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 11
-    Pad { name: "IOA0",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 12
-    Pad { name: "IOA1",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 13
-    Pad { name: "IOA2",  valid_cw310: false, valid_cw340: true,  valid_silicon: false },  // MIO Pad 14
-    Pad { name: "IOA3",  valid_cw310: false, valid_cw340: true,  valid_silicon: false },  // MIO Pad 15
-    Pad { name: "IOA4",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 16
-    Pad { name: "IOA5",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 17
-    Pad { name: "IOA6",  valid_cw310: false, valid_cw340: false, valid_silicon: true  },  // MIO Pad 18
-    Pad { name: "IOA7",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 19
-    Pad { name: "IOA8",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 20
-    Pad { name: "IOB0",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 21
-    Pad { name: "IOB1",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 22
-    Pad { name: "IOB2",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 23
-    Pad { name: "IOB3",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 24
-    Pad { name: "IOB4",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 25
-    Pad { name: "IOB5",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 26
-    Pad { name: "IOB6",  valid_cw310: false, valid_cw340: true,  valid_silicon: true  },  // MIO Pad 27
-    Pad { name: "IOB7",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 28
-    Pad { name: "IOB8",  valid_cw310: false, valid_cw340: true,  valid_silicon: false },  // MIO Pad 29
-    Pad { name: "IOB9",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 30
-    Pad { name: "IOB10", valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 31
-    Pad { name: "IOB11", valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 32
-    Pad { name: "IOB12", valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 33
-    Pad { name: "IOC0",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 34
-    Pad { name: "IOC1",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 35
-    Pad { name: "IOC2",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 36
-    Pad { name: "IOC3",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 37
-    Pad { name: "IOC4",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 38
-    Pad { name: "IOC5",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 39
-    Pad { name: "IOC6",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 40
-    Pad { name: "IOC7",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 41
-    Pad { name: "IOC8",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 42
-    Pad { name: "IOC9",  valid_cw310: false, valid_cw340: false, valid_silicon: true  },  // MIO Pad 43
-    Pad { name: "IOC10", valid_cw310: false, valid_cw340: true,  valid_silicon: true  },  // MIO Pad 44
-    Pad { name: "IOC11", valid_cw310: false, valid_cw340: true,  valid_silicon: true  },  // MIO Pad 45
-    Pad { name: "IOC12", valid_cw310: false, valid_cw340: true,  valid_silicon: true  },  // MIO Pad 46
-    Pad { name: "IOR0",  valid_cw310: false, valid_cw340: true,  valid_silicon: false },  // MIO Pad 47
-    Pad { name: "IOR1",  valid_cw310: false, valid_cw340: true,  valid_silicon: false },  // MIO Pad 48
-    Pad { name: "IOR2",  valid_cw310: false, valid_cw340: true,  valid_silicon: false },  // MIO Pad 49
-    Pad { name: "IOR3",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 50
-    Pad { name: "IOR4",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 51
-    Pad { name: "IOR5",  valid_cw310: false, valid_cw340: false, valid_silicon: true  },  // MIO Pad 52
-    Pad { name: "IOR6",  valid_cw310: true,  valid_cw340: false, valid_silicon: true  },  // MIO Pad 53
-    Pad { name: "IOR7",  valid_cw310: true,  valid_cw340: true,  valid_silicon: true  },  // MIO Pad 54
-    Pad { name: "IOR8",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 55
-    Pad { name: "IOR9",  valid_cw310: false, valid_cw340: false, valid_silicon: false },  // MIO Pad 56
-    Pad { name: "IOR10", valid_cw310: true,  valid_cw340: true,  valid_silicon: true  },  // MIO Pad 57
-    Pad { name: "IOR11", valid_cw310: true,  valid_cw340: true,  valid_silicon: true  },  // MIO Pad 58
-    Pad { name: "IOR12", valid_cw310: true,  valid_cw340: true,  valid_silicon: true  },  // MIO Pad 59
-    Pad { name: "IOR13", valid_cw310: true,  valid_cw340: true,  valid_silicon: true  },  // MIO Pad 60
+    Pad { name: "SPI_HOST_D0",  valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 0
+    Pad { name: "SPI_HOST_D1",  valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 1
+    Pad { name: "SPI_HOST_D2",  valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 2
+    Pad { name: "SPI_HOST_D3",  valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 3
+    Pad { name: "SPI_HOST_CLK", valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 4
+    Pad { name: "SPI_HOST_CS_L",valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 5
+    Pad { name: "SPI_DEV_D0",   valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 6
+    Pad { name: "SPI_DEV_D1",   valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 7
+    Pad { name: "SPI_DEV_D2",   valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 8
+    Pad { name: "SPI_DEV_D3",   valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 9
+    Pad { name: "SPI_DEV_CLK",  valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 10
+    Pad { name: "SPI_DEV_CS_L", valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 11
+    Pad { name: "IOA0",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 12
+    Pad { name: "IOA1",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 13
+    Pad { name: "IOA2",         valid_cw310: false, valid_cw340: true,  valid_silicon: false, valid_verilator: false },  // MIO Pad 14
+    Pad { name: "IOA3",         valid_cw310: false, valid_cw340: true,  valid_silicon: false, valid_verilator: false },  // MIO Pad 15
+    Pad { name: "IOA4",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 16
+    Pad { name: "IOA5",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 17
+    Pad { name: "IOA6",         valid_cw310: false, valid_cw340: false, valid_silicon: true,  valid_verilator: false },  // MIO Pad 18
+    Pad { name: "IOA7",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 19
+    Pad { name: "IOA8",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 20
+    Pad { name: "IOB0",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 21
+    Pad { name: "IOB1",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 22
+    Pad { name: "IOB2",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 23
+    Pad { name: "IOB3",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 24
+    Pad { name: "IOB4",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 25
+    Pad { name: "IOB5",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 26
+    Pad { name: "IOB6",         valid_cw310: false, valid_cw340: true,  valid_silicon: true,  valid_verilator: true  },  // MIO Pad 27
+    Pad { name: "IOB7",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: true  },  // MIO Pad 28
+    Pad { name: "IOB8",         valid_cw310: false, valid_cw340: true,  valid_silicon: false, valid_verilator: true  },  // MIO Pad 29
+    Pad { name: "IOB9",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: true  },  // MIO Pad 30
+    Pad { name: "IOB10",        valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: true  },  // MIO Pad 31
+    Pad { name: "IOB11",        valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: true  },  // MIO Pad 32
+    Pad { name: "IOB12",        valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: true  },  // MIO Pad 33
+    Pad { name: "IOC0",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 34
+    Pad { name: "IOC1",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 35
+    Pad { name: "IOC2",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 36
+    Pad { name: "IOC3",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 37
+    Pad { name: "IOC4",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 38
+    Pad { name: "IOC5",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 39
+    Pad { name: "IOC6",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 40
+    Pad { name: "IOC7",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 41
+    Pad { name: "IOC8",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 42
+    Pad { name: "IOC9",         valid_cw310: false, valid_cw340: false, valid_silicon: true,  valid_verilator: false },  // MIO Pad 43
+    Pad { name: "IOC10",        valid_cw310: false, valid_cw340: true,  valid_silicon: true,  valid_verilator: false },  // MIO Pad 44
+    Pad { name: "IOC11",        valid_cw310: false, valid_cw340: true,  valid_silicon: true,  valid_verilator: false },  // MIO Pad 45
+    Pad { name: "IOC12",        valid_cw310: false, valid_cw340: true,  valid_silicon: true,  valid_verilator: false },  // MIO Pad 46
+    Pad { name: "IOR0",         valid_cw310: false, valid_cw340: true,  valid_silicon: false, valid_verilator: false },  // MIO Pad 47
+    Pad { name: "IOR1",         valid_cw310: false, valid_cw340: true,  valid_silicon: false, valid_verilator: false },  // MIO Pad 48
+    Pad { name: "IOR2",         valid_cw310: false, valid_cw340: true,  valid_silicon: false, valid_verilator: false },  // MIO Pad 49
+    Pad { name: "IOR3",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 50
+    Pad { name: "IOR4",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 51
+    Pad { name: "IOR5",         valid_cw310: false, valid_cw340: false, valid_silicon: true,  valid_verilator: true  },  // MIO Pad 52
+    Pad { name: "IOR6",         valid_cw310: true,  valid_cw340: false, valid_silicon: true,  valid_verilator: true  },  // MIO Pad 53
+    Pad { name: "IOR7",         valid_cw310: true,  valid_cw340: true,  valid_silicon: true,  valid_verilator: true  },  // MIO Pad 54
+    Pad { name: "IOR8",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 55
+    Pad { name: "IOR9",         valid_cw310: false, valid_cw340: false, valid_silicon: false, valid_verilator: false },  // MIO Pad 56
+    Pad { name: "IOR10",        valid_cw310: true,  valid_cw340: true,  valid_silicon: true,  valid_verilator: true  },  // MIO Pad 57
+    Pad { name: "IOR11",        valid_cw310: true,  valid_cw340: true,  valid_silicon: true,  valid_verilator: true  },  // MIO Pad 58
+    Pad { name: "IOR12",        valid_cw310: true,  valid_cw340: true,  valid_silicon: true,  valid_verilator: true  },  // MIO Pad 59
+    Pad { name: "IOR13",        valid_cw310: true,  valid_cw340: true,  valid_silicon: true,  valid_verilator: true  },  // MIO Pad 60
 ];
 
 /// Returns whether the host can test the pad on the board of the transport interface.
@@ -106,6 +112,7 @@ pub fn is_valid_pad(pad: &Pad, interface: &str) -> bool {
         "hyper310" => pad.valid_cw310,
         "hyper340" => pad.valid_cw340,
         "teacup" => pad.valid_silicon,
+        "verilator" => pad.valid_verilator,
         _ => false,
     }
 }
@@ -116,6 +123,16 @@ pub fn cw340_pads() -> Vec<PinmuxMioOut> {
         .iter()
         .enumerate()
         .filter(|(_, pad)| pad.valid_cw340)
+        .map(|(mio, _)| PinmuxMioOut(mio as u32))
+        .collect()
+}
+
+/// Returns the pads valid on Verilator.
+pub fn verilator_pads() -> Vec<PinmuxMioOut> {
+    MIO_PADS
+        .iter()
+        .enumerate()
+        .filter(|(_, pad)| pad.valid_verilator)
         .map(|(mio, _)| PinmuxMioOut(mio as u32))
         .collect()
 }
