@@ -23,9 +23,8 @@ pub struct Pad {
 /// - Valid on Silicon: IOA6, IOB6, IOC9-12, IOR5-7, IOR10-13
 /// - Valid on Verilator: IOB6-12, IOR5-7, IOR10-13
 ///
-/// The verilator set is the one the GPIO DPI model exposes, and must match the `gpios` list in
-/// `sw/host/ot_transports/verilator/config/opentitan_verilator.json5`; a pad missing from there
-/// has no alias, so `TransportWrapper::gpio_pin` cannot resolve it to a pin number.
+/// The verilator set is the one the GPIO DPI model exposes, and must match the gpios list in
+/// `sw/host/ot_transports/verilator/config/opentitan_verilator.json5`
 ///
 /// See the `top_earlgrey/data/pins_{cw310_hyperdebug,cw341}.xdc` files. Not used on the CW340:
 /// - IOA0, IOA1, IOA4-6: JTAG
