@@ -29,6 +29,7 @@ module gpiodpi
 
    import "DPI-C" function
      int gpiodpi_host_to_device_tick(input chandle ctx,
+                                     input logic [N_GPIO-1:0] gpio_d2p,
                                      input logic [N_GPIO-1:0] gpio_en_d2p,
                                      input logic [N_GPIO-1:0] gpio_pull_en,
                                      input logic [N_GPIO-1:0] gpio_pull_sel);
@@ -68,7 +69,8 @@ module gpiodpi
      if (!rst_ni) begin
        gpio_p2d <= '0; // default value
      end else begin
-       gpio_p2d <= gpiodpi_host_to_device_tick(ctx, gpio_en_d2p, gpio_pull_en, gpio_pull_sel);
+       gpio_p2d <= gpiodpi_host_to_device_tick(ctx, gpio_d2p, gpio_en_d2p, gpio_pull_en,
+                                               gpio_pull_sel);
      end
    end
 

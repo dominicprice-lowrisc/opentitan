@@ -43,6 +43,9 @@ struct gpiodpi_ctx {
   uint32_t driven_pin_values;
   // Whether or not the pin is being driven weakly or strongly.
   uint32_t weak_pins;
+  // Which pins have been driven, so as to not be confused with
+  // driven_pin_values that are 0 by default (rather than driven low).
+  uint32_t driven_pins;
   // A counter of calls into the host_to_device_tick function; used to
   // avoid excessive `read` syscalls to the pipe fd.
   uint32_t counter;
@@ -119,6 +122,7 @@ void *gpiodpi_create(const char *name, int n_bits) {
 
   ctx->driven_pin_values = 0;
   ctx->weak_pins = 0;
+  ctx->driven_pins = 0;
   ctx->counter = 0;
 
   char cwd_buf[PATH_MAX];
@@ -211,7 +215,8 @@ static void set_bit_val(uint32_t *word, uint32_t idx, bool val) {
   }
 }
 
-uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_oe,
+uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_d2p,
+                                     svBitVecVal *gpio_oe,
                                      svBitVecVal *gpio_pull_en,
                                      svBitVecVal *gpio_pull_sel) {
   struct gpiodpi_ctx *ctx = (struct gpiodpi_ctx *)ctx_void;
@@ -240,13 +245,9 @@ uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_oe,
             ++gpio_text;
             int idx = parse_dec(&gpio_text);
             if (idx < NUM_GPIO) {
-              if (GET_BIT(gpio_oe[0], idx)) {
-                fprintf(stderr,
-                        "GPIO: Host tried to pull output pin low: pin %2d\n",
-                        idx);
-              }
               CLR_BIT(ctx->driven_pin_values, idx);
               set_bit_val(&ctx->weak_pins, idx, weak);
+              SET_BIT(ctx->driven_pins, idx);
             } else {
               fprintf(stderr,
                       "GPIO: Host tried to pull invalid pin low: pin %2d\n",
@@ -260,13 +261,9 @@ uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_oe,
             ++gpio_text;
             int idx = parse_dec(&gpio_text);
             if (idx < NUM_GPIO) {
-              if (GET_BIT(gpio_oe[0], idx)) {
-                fprintf(stderr,
-                        "GPIO: Host tried to pull output pin high: pin %2d\n",
-                        idx);
-              }
               SET_BIT(ctx->driven_pin_values, idx);
               set_bit_val(&ctx->weak_pins, idx, weak);
+              SET_BIT(ctx->driven_pins, idx);
             } else {
               fprintf(stderr,
                       "GPIO: Host tried to pull invalid pin high: pin %2d\n",
@@ -296,6 +293,22 @@ parse_loop_end:
   uint32_t candidates = ctx->weak_pins & gpio_pull_en[0];
   uint32_t pull = candidates & gpio_pull_sel[0];
   uint32_t result = (ctx->driven_pin_values & ~candidates) | pull;
+
+  // Drive conflicts would be resolved implicitly by padring_verilator.sv,
+  // so check here (specifically for when the host and device both drive the
+  // same pin strongly).
+  uint32_t driven_strongly = ctx->driven_pins & ~ctx->weak_pins;
+  uint32_t conflict =
+      gpio_oe[0] & driven_strongly & (ctx->driven_pin_values ^ gpio_d2p[0]);
+  if (conflict) {
+    fprintf(stderr,
+            "GPIO: Drive conflict on pin mask 0x%08x: chip drives 0x%08x, "
+            "host drives 0x%08x\n",
+            conflict, gpio_d2p[0]);
+    // #33357 It would be nice to implement something in the transport so we
+    // can pass an error back to the host and fail the test case cleanly.
+  }
+
   return result;
 }
 

@@ -117,6 +117,9 @@ module padring_verilator
   // While the chip drives a pad it reads back its own value, and otherwise it
   // sees whatever the DPI host drives. This is needed so a test that drives a
   // pad from the chip can see the result as well (e.g. gpio_intr_test).
+  // The chip would win drive conflicts, but this is checked in gpiodpi.c
+  // This cannot be asserted in system verilog because the macros aren't
+  // implemented for verilator.
   assign cio_gpio_pad = (cio_gpio_en_d2p & cio_gpio_d2p) |
                         (~cio_gpio_en_d2p & cio_gpio_p2d);
 
