@@ -215,6 +215,26 @@ static void set_bit_val(uint32_t *word, uint32_t idx, bool val) {
   }
 }
 
+/*
+ * Drive conflicts would be resolved implicitly by padring_verilator.sv,
+ * so check here (specifically for when the host and device both drive the
+ * same pin strongly).
+ */
+static void check_drive_conflict(gpiodpi_ctx *ctx, svBitVecVal *gpio_d2p,
+                                 svBitVecVal *gpio_oe) {
+  uint32_t driven_strongly = ctx->driven_pins & ~ctx->weak_pins;
+  uint32_t conflict =
+      gpio_oe[0] & driven_strongly & (ctx->driven_pin_values ^ gpio_d2p[0]);
+  if (conflict) {
+    fprintf(stderr,
+            "GPIO: Drive conflict on pin mask 0x%08x: chip drives 0x%08x, "
+            "host drives 0x%08x\n",
+            conflict, gpio_d2p[0]);
+    // #33357 It would be nice to implement something in the transport so we
+    // can pass an error back to the host and fail the test case cleanly.
+  }
+}
+
 uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_d2p,
                                      svBitVecVal *gpio_oe,
                                      svBitVecVal *gpio_pull_en,
@@ -250,6 +270,7 @@ uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_d2p,
                         "GPIO: Host tried to pull output pin low: pin %2d\n",
                         idx);
               }
+              check_drive_conflict(ctx, gpio_d2p, gpio_oe);
               CLR_BIT(ctx->driven_pin_values, idx);
               set_bit_val(&ctx->weak_pins, idx, weak);
               SET_BIT(ctx->driven_pins, idx);
@@ -271,6 +292,7 @@ uint32_t gpiodpi_host_to_device_tick(void *ctx_void, svBitVecVal *gpio_d2p,
                         "GPIO: Host tried to pull output pin high: pin %2d\n",
                         idx);
               }
+              check_drive_conflict(ctx, gpio_d2p, gpio_oe);
               SET_BIT(ctx->driven_pin_values, idx);
               set_bit_val(&ctx->weak_pins, idx, weak);
               SET_BIT(ctx->driven_pins, idx);
@@ -303,21 +325,6 @@ parse_loop_end:
   uint32_t candidates = ctx->weak_pins & gpio_pull_en[0];
   uint32_t pull = candidates & gpio_pull_sel[0];
   uint32_t result = (ctx->driven_pin_values & ~candidates) | pull;
-
-  // Drive conflicts would be resolved implicitly by padring_verilator.sv,
-  // so check here (specifically for when the host and device both drive the
-  // same pin strongly).
-  uint32_t driven_strongly = ctx->driven_pins & ~ctx->weak_pins;
-  uint32_t conflict =
-      gpio_oe[0] & driven_strongly & (ctx->driven_pin_values ^ gpio_d2p[0]);
-  if (conflict) {
-    fprintf(stderr,
-            "GPIO: Drive conflict on pin mask 0x%08x: chip drives 0x%08x, "
-            "host drives 0x%08x\n",
-            conflict, gpio_d2p[0]);
-    // #33357 It would be nice to implement something in the transport so we
-    // can pass an error back to the host and fail the test case cleanly.
-  }
 
   return result;
 }
